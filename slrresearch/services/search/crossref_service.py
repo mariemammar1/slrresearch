@@ -1,39 +1,63 @@
 
-import urllib.parse
-import urllib.request
 import json
+import urllib.request
+import urllib.error
 
 
 class CrossrefService:
 
-    BASE_URL = "https://api.crossref.org/works"
+    def find_pdf_sources(self, doi: str) -> list[str]:
 
-    def search(self, query: str, max_results: int = 10):
+        if not doi:
+            return []
 
-        params = {
-            "query": query,
-            "rows": max_results,
-        }
+        doi = doi.strip()
 
-        url = (
-            f"{self.BASE_URL}?"
-            f"{urllib.parse.urlencode(params)}"
+        if doi.lower().startswith("https://doi.org/"):
+            doi = doi[len("https://doi.org/"):]
+
+        if doi.lower().startswith("http://doi.org/"):
+            doi = doi[len("http://doi.org/"):]
+
+        endpoint = (
+            f"https://api.crossref.org/works/{doi}"
         )
 
         request = urllib.request.Request(
-            url,
+            endpoint,
             headers={
-                "User-Agent": "SLRResearchAI/1.0"
-            },
+                "User-Agent": "SLRResearch/1.0 (mailto:slrresearch@example.com)"
+            }
         )
 
-        with urllib.request.urlopen(
-            request,
-            timeout=30,
-        ) as response:
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                data = json.loads(
+                    response.read().decode("utf-8")
+                )
 
-            data = json.loads(
-                response.read().decode("utf-8")
-            )
+            work = data.get("message", {})
+            links = work.get("link", [])
 
-        return data.get("message", {}).get("items", [])
+            pdf_urls = []
+
+            for link in links:
+                content_type = link.get("content-type", "")
+                url = link.get("URL")
+
+                if url and "pdf" in content_type.lower():
+                    pdf_urls.append(url)
+
+            return list(dict.fromkeys(pdf_urls))
+
+        except urllib.error.HTTPError as e:
+            print(f"Crossref HTTP error: {e.code}")
+            return []
+
+        except urllib.error.URLError as e:
+            print(f"Crossref connection error: {e.reason}")
+            return []
+
+        except Exception as e:
+            print(f"Crossref error: {e}")
+            return []
