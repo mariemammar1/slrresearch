@@ -1,0 +1,13 @@
+[
+    {
+        "article_title": "Agentic AI in Education",
+        "ai_decision": "uncertain",
+        "ai_justification": "Agent autonomy is not sufficiently described.",
+        "matched_criteria": [],
+        "exclusion_reasons": [],
+        "evidence": [],
+        "review_status": "pending",
+        "human_decision": null,
+        "human_comment": null
+    }
+]
